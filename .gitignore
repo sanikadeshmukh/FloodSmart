@@ -1,0 +1,3 @@
+*.db
+*.gpkg
+__pycache__/
