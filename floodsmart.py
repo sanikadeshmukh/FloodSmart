@@ -121,7 +121,9 @@ def load_violations(flood):
     print("Downloading code violations...")
     fields = "OBJECTID,CASE_NUM,CASE_DATE,STAT_DESC,PROBLEM_DESC,ADDRESS,FOLIO"
     viol = query_features(VIOLATIONS_URL, fields=fields, bbox=STUDY_AREA)
+    viol["CASE_DATE"] = pd.to_datetime(viol["CASE_DATE"], unit="ms")
     viol["FOLIO"] = viol["FOLIO"].str.strip()   # Bug 7: remove padding so folios match permits
+    # Bug 7: remove padding so folios match permits
     viol = viol.to_crs(STATE_PLANE_FL_EAST_FT)
     return tag_with_flood_zone(viol, flood, "OBJECTID")
 
