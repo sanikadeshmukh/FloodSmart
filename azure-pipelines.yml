@@ -1,0 +1,23 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- task: UsePythonVersion@0
+  inputs:
+    versionSpec: '3.12'
+  displayName: Use Python 3.12
+
+- script: pip install -r requirements.txt
+  displayName: Install packages
+
+- script: pytest --junitxml=test-results.xml
+  displayName: Run unit tests
+
+- task: PublishTestResults@2
+  condition: always()
+  inputs:
+    testResultsFiles: test-results.xml
+  displayName: Publish test results
