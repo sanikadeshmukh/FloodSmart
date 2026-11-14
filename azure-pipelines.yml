@@ -2,22 +2,47 @@ trigger:
 - main
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04          # pinned, not ubuntu-latest
 
-steps:
-- task: UsePythonVersion@0
-  inputs:
-    versionSpec: '3.12'
-  displayName: Use Python 3.12
+variables:
+  pythonVersion: '3.12'
 
-- script: pip install -r requirements.txt
-  displayName: Install packages
+stages:
+- stage: Build
+  jobs:
+  - job: Test
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: $(pythonVersion)
+      displayName: Use Python $(pythonVersion)
 
-- script: pytest --junitxml=test-results.xml
-  displayName: Run unit tests
+    - script: pip install -r requirements.txt
+      displayName: Install packages
 
-- task: PublishTestResults@2
-  condition: always()
-  inputs:
-    testResultsFiles: test-results.xml
-  displayName: Publish test results
+    - script: pytest --junitxml=test-results.xml
+      displayName: Run unit tests
+
+    - task: PublishTestResults@2
+      condition: always()
+      inputs:
+        testResultsFiles: test-results.xml
+      displayName: Publish test results
+
+    - publish: floodsmart.py
+      artifact: floodsmart
+      displayName: Publish build artifact
+
+- stage: DeployTest
+  displayName: Deploy to Test
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployToTest
+    environment: floodsmart-test
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: echo "Deploying FloodSmart build $(Build.BuildNumber) to test"
+            displayName: Deploy (simulated)
